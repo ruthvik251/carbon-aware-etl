@@ -1,0 +1,26 @@
+timezone: "UTC"
+slot_minutes: 30
+max_concurrency: 2
+
+jobs:
+  - job_id: "bronze_ingest_hourly"
+    type: "must_run"
+    expected_runtime_min: 5
+    earliest_start_offset_min: 0
+    deadline_offset_min: 30
+    depends_on: []
+
+  - job_id: "silver_clean_hourly"
+    type: "must_run"
+    expected_runtime_min: 10
+    earliest_start_offset_min: 0
+    deadline_offset_min: 60
+    depends_on: ["bronze_ingest_hourly"]
+
+  - job_id: "gold_daily_aggregate"
+    type: "shiftable"
+    expected_runtime_min: 60
+    window_start_hour_utc: 1
+    window_end_hour_utc: 9
+    deadline_hour_utc: 9
+    depends_on: ["silver_clean_hourly"]

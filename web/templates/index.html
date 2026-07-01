@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Carbon-Aware ETL Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css?v={{ asset_version }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>Carbon-Aware ETL Dashboard</h1>
+      <p class="sub">Forecast -> Plan -> Compare -> Execute -> Results -> Evaluate</p>
+    </div>
+
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a class="pill" href="/results" style="text-decoration:none;">Results</a>
+      <a class="pill" href="/data-explorer" style="text-decoration:none;">Data Explorer</a>
+      <button class="secondary" id="btnResetExecDb">Reset Execution DB</button>
+      <button class="secondary" id="btnResetDataFolders">Reset Data Folders</button>
+      <div class="pill" id="apiStatus">API: checking...</div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-head">
+        <h2>Carbon Forecast</h2>
+        <div class="actions">
+          <button id="btnRefreshForecast">Refresh Forecast</button>
+          <button class="secondary" id="btnLoadForecast">Load Forecast</button>
+          <button class="secondary" id="btnForecastOlder">Older</button>
+          <button class="secondary" id="btnForecastNewer">Newer</button>
+          <button class="secondary" id="btnForecastLatest">Latest</button>
+          <button class="secondary" id="btnForecastAll">All</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="label">Current forecast CI</div>
+          <div class="value" id="currentCi">-</div>
+          <div class="hint" id="currentCiHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Forecast rows</div>
+          <div class="value" id="forecastCount">-</div>
+          <div class="hint" id="forecastRangeHint">Showing full forecast history from Postgres</div>
+        </div>
+      </div>
+
+      <div class="form">
+        <div class="row">
+          <div class="field">
+            <div class="label">Visible forecast rows</div>
+            <input id="forecastWindowSize" type="number" min="24" max="5000" value="336" />
+          </div>
+        </div>
+      </div>
+
+      <canvas id="forecastChart" height="120"></canvas>
+      <div class="log" id="forecastLog"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Planning</h2>
+        <div class="actions">
+          <button id="btnCreateCustomPlan">Create Plan</button>
+          <button id="btnRunExperiments">Compare Policies</button>
+          <button class="secondary" id="btnLoadPlans">Load Recent Plans</button>
+        </div>
+      </div>
+
+      <div class="form">
+        <div class="row">
+          <label><input type="checkbox" id="chkBronze" checked> bronze_ingest_hourly</label>
+          <label><input type="checkbox" id="chkSilver" checked> silver_clean_hourly</label>
+          <label><input type="checkbox" id="chkGold" checked> gold_daily_aggregate</label>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <div class="label">Window start (UTC)</div>
+            <input id="windowStart" type="datetime-local" />
+          </div>
+          <div class="field">
+            <div class="label">Window end (UTC)</div>
+            <input id="windowEnd" type="datetime-local" />
+          </div>
+          <div class="field">
+            <div class="label">Workload hours</div>
+            <input id="workloadHours" type="number" min="1" max="168" value="24" />
+          </div>
+          <div class="field">
+            <div class="label">Planning policy</div>
+            <select id="planPolicy">
+              <option value="carbon_min_ci" selected>carbon_min_ci</option>
+              <option value="earliest_feasible">earliest_feasible</option>
+              <option value="latest_feasible">latest_feasible</option>
+              <option value="robust_carbon_min">robust_carbon_min</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="hint">The workload-hours setting controls how many hourly Wikimedia files Bronze downloads, Silver converts, and Gold aggregates.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="plansTable">
+          <thead>
+            <tr>
+              <th>Date</th><th>Job</th><th>Policy</th><th>Hours</th><th>Runtime(min)</th><th>Planned Start</th><th>Planned End</th><th>CI</th><th>Status</th><th>Last Executed</th><th>Created</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="table-title">Latest Policy Comparison</div>
+      <div class="table-wrap">
+        <table id="experimentsTable">
+          <thead>
+            <tr>
+              <th>Policy</th><th>Status</th><th>Hours</th><th>Chain Start</th><th>Chain End</th><th>Runtime(min)</th><th>Avg CI</th><th>CO2(g)</th><th>Regret(g)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="table-title">Policy Interpretation</div>
+      <div class="story-box">
+        <div class="story-title" id="policyInterpretationTitle">Load a policy comparison to see the best and worst scheduling tradeoffs.</div>
+        <div class="story-copy" id="policyInterpretationBody">
+          The comparison table ranks the tested planning policies by estimated carbon impact for the selected window and workload size.
+        </div>
+      </div>
+
+      <div class="log" id="planLog"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>ETL Execution</h2>
+        <div class="actions">
+          <button id="btnRunBronze">Run Bronze</button>
+          <button id="btnRunSilver">Run Silver</button>
+          <button id="btnRunGold">Run Gold</button>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button class="primary" id="btnRunFullChain">Run Full Chain</button>
+        <button class="primary" id="btnRunPlanned">Run Planned Jobs</button>
+        <button class="primary" id="btnRunSelected">Run Selected Jobs</button>
+        <button class="secondary" id="btnLoadRuns">Load Runs</button>
+        <button class="secondary" id="btnRecomputeEmissions">Recompute Emissions</button>
+      </div>
+      <div class="hint">`Run Full Chain` uses the current workload-hours input. `Run Planned Jobs` replays the stored plan and uses the workload-hours saved with that plan.</div>
+
+      <div class="metrics metrics-4">
+        <div class="metric">
+          <div class="label">Live Status</div>
+          <div class="value small" id="liveExecStatus">Idle</div>
+          <div class="hint" id="liveExecStatusHint">No active execution</div>
+        </div>
+        <div class="metric">
+          <div class="label">Execution Mode</div>
+          <div class="value small" id="liveExecMode">-</div>
+          <div class="hint" id="liveExecModeHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Current Stage</div>
+          <div class="value small" id="liveExecStage">-</div>
+          <div class="hint" id="liveExecStageHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Stage Progress</div>
+          <div class="value small" id="liveExecProgress">-</div>
+          <div class="hint" id="liveExecProgressHint">-</div>
+        </div>
+      </div>
+
+      <div class="progress-box">
+        <div class="progress-track">
+          <div class="progress-fill" id="liveExecutionBar"></div>
+        </div>
+        <div class="hint" id="liveExecutionHint">Start an ETL run to see live stage progress and job-run polling.</div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="runsTable">
+          <thead>
+            <tr>
+              <th>ID</th><th>Job</th><th>Status</th><th>Tag</th><th>Hours</th><th>Started</th><th>Runtime(s)</th><th>Notes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="log" id="etlLog"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Evaluation</h2>
+        <div class="actions">
+          <button id="btnRunEvaluation">Run Evaluation</button>
+          <button class="secondary" id="btnLoadEvaluation">Load Latest</button>
+        </div>
+      </div>
+
+      <div class="metrics metrics-3">
+        <div class="metric">
+          <div class="label">CI Reduction</div>
+          <div class="value" id="ciReduction">-</div>
+          <div class="hint" id="ciPair">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Estimated CO2 Saved</div>
+          <div class="value" id="co2Saved">-</div>
+          <div class="hint" id="co2Hint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Schedule Slack</div>
+          <div class="value" id="slackValue">-</div>
+          <div class="hint" id="slackHint">-</div>
+        </div>
+      </div>
+
+      <div class="metrics metrics-4">
+        <div class="metric">
+          <div class="label">Total Evaluations</div>
+          <div class="value" id="overallEvalCount">-</div>
+          <div class="hint" id="overallEvalPolicies">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Avg CO2 Saved</div>
+          <div class="value" id="overallAvgSaved">-</div>
+          <div class="hint" id="overallAvgCiReduction">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Total CO2 Saved</div>
+          <div class="value" id="overallTotalSaved">-</div>
+          <div class="hint" id="overallMatchedBaseline">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Best / Worst</div>
+          <div class="value small" id="overallBestWorst">-</div>
+          <div class="hint" id="overallSlackDelay">-</div>
+        </div>
+      </div>
+
+      <div class="table-title">Overall Evaluation By Policy</div>
+      <div class="table-wrap">
+        <table id="overallEvaluationTable">
+          <thead>
+            <tr>
+              <th>Policy</th><th>Runs</th><th>Avg Saved %</th><th>Avg CI Reduction %</th><th>Total CO2 Saved(g)</th><th>Matched Baseline</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="log" id="evalLog"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Backend: FastAPI + Postgres</span>
+    <span>Frontend: HTML/CSS/JS</span>
+  </footer>
+
+  <script src="/static/app.js?v={{ asset_version }}"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Data Explorer</title>
+  <link rel="stylesheet" href="/static/styles.css?v={{ asset_version }}" />
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>Data Explorer</h1>
+      <p class="sub">Inspect Bronze (.gz), Silver (Parquet), Gold (Parquet)</p>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a class="pill" href="/" style="text-decoration:none;">Dashboard</a>
+      <a class="pill" href="/results" style="text-decoration:none;">Results</a>
+      <div class="pill" id="apiStatus">API: checking...</div>
+    </div>
+  </header>
+
+  <main class="grid" style="grid-template-columns: 1fr;">
+    <section class="card">
+      <div class="card-head">
+        <h2>Pipeline Stages</h2>
+        <div class="actions">
+          <button class="secondary" id="btnRefreshOverview">Refresh Overview</button>
+        </div>
+      </div>
+
+      <div class="story-box">
+        <div class="story-title">What this page demonstrates</div>
+        <div class="story-copy">
+          Bronze proves raw ingestion and lineage, Silver proves cleaning and typed structure, and Gold proves analytics-ready value. Use the cards below to explain what each ETL layer stores and why it matters.
+        </div>
+      </div>
+
+      <div class="stage-grid">
+        <article class="stage-card active" id="cardBronze">
+          <div class="stage-top">
+            <div>
+              <div class="stage-eyebrow">Bronze</div>
+              <h3>Raw Ingestion</h3>
+            </div>
+            <button class="secondary" id="btnBronzeSample">Preview Bronze</button>
+          </div>
+          <p id="bronzeDescription">Raw hourly Wikimedia dumps preserved exactly as downloaded.</p>
+          <div class="stage-meta" id="bronzeSummary">Loading Bronze summary...</div>
+          <div class="stage-purpose" id="bronzePurpose"></div>
+        </article>
+
+        <article class="stage-card" id="cardSilver">
+          <div class="stage-top">
+            <div>
+              <div class="stage-eyebrow">Silver</div>
+              <h3>Clean Structured Data</h3>
+            </div>
+            <button class="secondary" id="btnSilverSample">Preview Silver</button>
+          </div>
+          <p id="silverDescription">Parquet partitions with typed pageview rows for reliable downstream processing.</p>
+          <div class="stage-meta" id="silverSummary">Loading Silver summary...</div>
+          <div class="stage-purpose" id="silverPurpose"></div>
+        </article>
+
+        <article class="stage-card" id="cardGold">
+          <div class="stage-top">
+            <div>
+              <div class="stage-eyebrow">Gold</div>
+              <h3>Analytics Output</h3>
+            </div>
+            <button class="secondary" id="btnGoldSample">Preview Gold</button>
+          </div>
+          <p id="goldDescription">Aggregated top-page outputs that summarize the processed workload window.</p>
+          <div class="stage-meta" id="goldSummary">Loading Gold summary...</div>
+          <div class="stage-purpose" id="goldPurpose"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2 id="selectedLayerTitle">Selected Layer</h2>
+        <div class="actions">
+          <div class="pill" id="selectedLayerBadge">Bronze</div>
+        </div>
+      </div>
+
+      <div class="metrics metrics-3">
+        <div class="metric">
+          <div class="label">Latest Artifact</div>
+          <div class="value small" id="selectedMetricPrimary">-</div>
+          <div class="hint" id="selectedMetricPrimaryHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Window / Partition</div>
+          <div class="value small" id="selectedMetricSecondary">-</div>
+          <div class="hint" id="selectedMetricSecondaryHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Schema / Content</div>
+          <div class="value small" id="selectedMetricTertiary">-</div>
+          <div class="hint" id="selectedMetricTertiaryHint">-</div>
+        </div>
+      </div>
+
+      <div class="story-box">
+        <div class="story-title">What this layer achieves</div>
+        <div class="story-copy" id="selectedLayerNarrative">
+          Loading stage narrative...
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead><tr id="dataHeadRow"></tr></thead>
+          <tbody id="dataBody"></tbody>
+        </table>
+      </div>
+
+      <div class="log" id="dataLog"></div>
+    </section>
+  </main>
+
+  <script src="/static/data_explorer.js?v={{ asset_version }}"></script>
+</body>
+</html>

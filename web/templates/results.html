@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Results</title>
+  <link rel="stylesheet" href="/static/styles.css?v={{ asset_version }}" />
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>Results</h1>
+      <p class="sub">Plan metadata, execution metadata, workload checks, evaluation, and policy comparison. All times shown in UTC.</p>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <a class="pill" href="/" style="text-decoration:none;">Dashboard</a>
+      <a class="pill" href="/data-explorer" style="text-decoration:none;">Data Explorer</a>
+      <div class="pill" id="apiStatus">API: checking...</div>
+    </div>
+  </header>
+
+  <main class="grid" style="grid-template-columns: 1fr;">
+    <section class="card">
+      <div class="card-head">
+        <h2>Summary</h2>
+        <div class="actions">
+          <button id="btnLoadResults">Load Latest Results</button>
+        </div>
+      </div>
+
+      <div class="metrics metrics-4">
+        <div class="metric">
+          <div class="label">Plan Created</div>
+          <div class="value small" id="planCreated">-</div>
+          <div class="hint" id="planPolicy">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Declared Hours</div>
+          <div class="value" id="declaredHours">-</div>
+          <div class="hint" id="executedHours">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Actual Gold Window</div>
+          <div class="value" id="actualGoldHours">-</div>
+          <div class="hint" id="actualGoldPartitions">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Execution Status</div>
+          <div class="value" id="executionStatus">-</div>
+          <div class="hint" id="executionWindow">-</div>
+        </div>
+      </div>
+
+      <div class="metrics metrics-4">
+        <div class="metric">
+          <div class="label">Planned Chain Window</div>
+          <div class="value small" id="plannedWindow">-</div>
+          <div class="hint" id="allowedWindow">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Baseline Chain Window</div>
+          <div class="value small" id="baselineWindow">-</div>
+          <div class="hint" id="executionMode">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Planned Avg CI</div>
+          <div class="value" id="plannedCi">-</div>
+          <div class="hint" id="plannedCo2">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Baseline Avg CI</div>
+          <div class="value" id="baselineCi">-</div>
+          <div class="hint" id="baselineCo2">-</div>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="label">Evaluation Status</div>
+          <div class="value small" id="evaluationStatus">-</div>
+          <div class="hint" id="evaluationHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Execution Timing</div>
+          <div class="value small" id="executionTiming">-</div>
+          <div class="hint" id="executionTimingHint">-</div>
+        </div>
+      </div>
+
+      <div class="log" id="resultsLog"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Plan vs Execution</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table id="resultsJobsTable">
+          <thead>
+            <tr>
+              <th>Job</th><th>Planned Start</th><th>Planned End</th><th>Plan Hours</th><th>Plan Status</th><th>Executed At</th><th>Run Tag</th><th>Runtime(s)</th><th>Actual Output</th><th>Notes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Latest Evaluation</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table id="evaluationTable">
+          <thead>
+            <tr>
+              <th>Policy</th><th>Baseline</th><th>Planned Start</th><th>Baseline Start</th><th>CI Planned</th><th>CI Baseline</th><th>CO2 Planned(g)</th><th>CO2 Baseline(g)</th><th>Saved %</th><th>Slack(min)</th><th>Regret(g)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Latest Policy Comparison</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table id="experimentsTable">
+          <thead>
+            <tr>
+              <th>Policy</th><th>Status</th><th>Hours</th><th>Chain Start</th><th>Chain End</th><th>CO2(g)</th><th>Avg CI</th><th>Regret(g)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Realized Vs Planned Batches</h2>
+        <div class="actions">
+          <button id="btnLoadRealized">Load Realized Analysis</button>
+        </div>
+      </div>
+
+      <div class="metrics metrics-4">
+        <div class="metric">
+          <div class="label">Batches</div>
+          <div class="value" id="realizedBatchCount">-</div>
+          <div class="hint" id="realizedBatchHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Avg Actual CI</div>
+          <div class="value" id="realizedAvgCi">-</div>
+          <div class="hint" id="realizedActualCo2">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Actual vs Planned</div>
+          <div class="value" id="realizedDeltaPlanned">-</div>
+          <div class="hint" id="realizedDeltaPlannedHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Actual vs Baseline</div>
+          <div class="value" id="realizedDeltaBaseline">-</div>
+          <div class="hint" id="realizedDeltaBaselineHint">-</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="realizedTable">
+          <thead>
+            <tr>
+              <th>Batch</th><th>Actual Start</th><th>Actual End</th><th>Hours</th><th>Actual CI</th><th>Actual CO2(g)</th><th>Plan Policy</th><th>Planned CO2(g)</th><th>Baseline CO2(g)</th><th>Vs Planned %</th><th>Vs Baseline %</th><th>Timing</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Runtime Calibration</h2>
+        <div class="actions">
+          <select id="calibrationScope">
+            <option value="all_runs">All runs</option>
+            <option value="cold_start_only">Cold-start only</option>
+            <option value="custom_tags">Custom tags</option>
+          </select>
+          <input id="calibrationTags" type="text" placeholder="run tags, e.g. calibration,ui" />
+          <button id="btnRunCalibration">Run Calibration</button>
+          <button class="secondary" id="btnLoadCalibration">Load Latest Calibration</button>
+        </div>
+      </div>
+
+      <div class="metrics metrics-4">
+        <div class="metric">
+          <div class="label">Calibration ID</div>
+          <div class="value small" id="calibrationId">-</div>
+          <div class="hint" id="calibrationAt">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Runtime Models</div>
+          <div class="value" id="calibrationJobs">-</div>
+          <div class="hint" id="calibrationRuntimeHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Observed Samples</div>
+          <div class="value" id="calibrationSamples">-</div>
+          <div class="hint" id="calibrationSampleHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Power Handling</div>
+          <div class="value small" id="calibrationPowerMode">-</div>
+          <div class="hint" id="calibrationPowerHint">-</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="calibrationTable">
+          <thead>
+            <tr>
+              <th>Job</th><th>Base Runtime(min)</th><th>Increment(min/hr)</th><th>Runtime Samples</th><th>Runtime Source</th><th>R2</th><th>MAE(min)</th><th>Power(kW)</th><th>Power Source</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Historical Backtest</h2>
+        <div class="actions">
+          <button id="btnRunBacktest">Run Historical Backtest</button>
+          <button class="secondary" id="btnLoadBacktest">Load Latest Backtest</button>
+        </div>
+      </div>
+
+      <div class="metrics metrics-4">
+        <div class="metric">
+          <div class="label">Scenarios</div>
+          <div class="value" id="backtestScenarioCount">-</div>
+          <div class="hint" id="backtestStudyId">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Avg Forecast Error</div>
+          <div class="value" id="backtestForecastError">-</div>
+          <div class="hint" id="backtestForecastErrorHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Avg Saved Vs Baseline</div>
+          <div class="value" id="backtestSavedVsBaseline">-</div>
+          <div class="hint" id="backtestSavedHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Volatility</div>
+          <div class="value" id="backtestVolatility">-</div>
+          <div class="hint" id="backtestVolatilityHint">-</div>
+        </div>
+      </div>
+
+      <div class="table-title">Policy Performance</div>
+      <div class="table-wrap">
+        <table id="backtestPolicyTable">
+          <thead>
+            <tr>
+              <th>Policy</th><th>Scenarios</th><th>Actual Wins</th><th>Avg Saved %</th><th>Avg Forecast Error Abs %</th><th>Avg Actual Regret(g)</th><th>Avg Actual CO2(g)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="table-title">Wins By Workload</div>
+      <div class="table-wrap">
+        <table id="backtestWorkloadTable">
+          <thead>
+            <tr>
+              <th>Workload Hours</th><th>Policy</th><th>Wins</th><th>Avg Saved %</th><th>Avg Regret(g)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="table-title">Wins By Window</div>
+      <div class="table-wrap">
+        <table id="backtestWindowTable">
+          <thead>
+            <tr>
+              <th>Window Hours</th><th>Policy</th><th>Wins</th><th>Avg Saved %</th><th>Avg Regret(g)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="table-title">Wins By Volatility</div>
+      <div class="table-wrap">
+        <table id="backtestVolatilityTable">
+          <thead>
+            <tr>
+              <th>Volatility Band</th><th>Policy</th><th>Wins</th><th>Avg Saved %</th><th>Avg Regret(g)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Model Comparison</h2>
+        <div class="actions">
+          <button id="btnRunModelCompare">Run Model Comparison</button>
+          <button class="secondary" id="btnLoadModelCompare">Load Latest Comparison</button>
+        </div>
+      </div>
+
+      <div class="metrics metrics-4">
+        <div class="metric">
+          <div class="label">Comparison ID</div>
+          <div class="value small" id="modelCompareId">-</div>
+          <div class="hint" id="modelCompareAt">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Lowest CI Error</div>
+          <div class="value small" id="modelCompareBestCi">-</div>
+          <div class="hint" id="modelCompareBestCiHint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Lowest CO2 Error</div>
+          <div class="value small" id="modelCompareBestCo2">-</div>
+          <div class="hint" id="modelCompareBestCo2Hint">-</div>
+        </div>
+        <div class="metric">
+          <div class="label">Highest Savings</div>
+          <div class="value small" id="modelCompareBestSavings">-</div>
+          <div class="hint" id="modelCompareBestSavingsHint">-</div>
+        </div>
+      </div>
+
+      <div class="table-title">Model Summary</div>
+      <div class="table-wrap">
+        <table id="modelCompareTable">
+          <thead>
+            <tr>
+              <th>Model</th><th>Status</th><th>Scope</th><th>Runtime Samples</th><th>Scenarios</th><th>Avg CI Error Abs %</th><th>Avg Planned CO2 Error Abs %</th><th>Avg Saved Vs Baseline %</th><th>Best Policy</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="table-title">Policy Wins By Model</div>
+      <div class="table-wrap">
+        <table id="modelComparePolicyTable">
+          <thead>
+            <tr>
+              <th>Model</th><th>Policy</th><th>Wins</th><th>Avg Saved %</th><th>Avg CI Error Abs %</th><th>Avg Planned CO2 Error Abs %</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/results.js?v={{ asset_version }}"></script>
+</body>
+</html>
